@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Self-Healing Orchestration Pipeline - Live Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'JetBrains Mono', 'Courier New', monospace;
+            background: linear-gradient(135deg, #0f0f0f 0%, #1a1a1a 100%);
+            color: #e0e0e0;
+            padding: 40px 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        h1 {
+            color: #C9A96E;
+            font-size: 36px;
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px rgba(201, 169, 110, 0.3);
+            letter-spacing: 3px;
+        }
+
+        .subtitle {
+            color: #888;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .pipeline-container {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 15px;
+            margin-bottom: 40px;
+        }
+
+        .stage {
+            background: rgba(20, 20, 20, 0.8);
+            border: 2px solid #333;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.3s ease;
+            min-height: 180px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .stage.active {
+            border-color: #C9A96E;
+            box-shadow: 0 0 20px rgba(201, 169, 110, 0.4);
+            background: rgba(201, 169, 110, 0.1);
+        }
+
+        .stage.complete {
+            border-color: #4CAF50;
+            background: rgba(76, 175, 80, 0.1);
+        }
+
+        .stage.failed {
+            border-color: #F44336;
+            background: rgba(244, 67, 54, 0.1);
+        }
+
+        .stage-icon {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        .stage-name {
+            color: #C9A96E;
+            font-weight: bold;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+
+        .stage-status {
+            font-size: 10px;
+            color: #888;
+            min-height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .stage-status.active {
+            color: #C9A96E;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .arrow {
+            color: #666;
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 60px;
+        }
+
+        .arrow.active {
+            color: #C9A96E;
+            animation: slideRight 0.8s ease-in-out infinite;
+        }
+
+        @keyframes slideRight {
+            0% { transform: translateX(-10px); }
+            50% { transform: translateX(10px); }
+            100% { transform: translateX(-10px); }
+        }
+
+        .control-panel {
+            background: rgba(20, 20, 20, 0.8);
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 40px;
+        }
+
+        .control-title {
+            color: #C9A96E;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 15px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            background: linear-gradient(135deg, #C9A96E 0%, #a0844b 100%);
+            color: #0f0f0f;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 11px;
+            text-transform: uppercase;
+            transition: all 0.3s ease;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(201, 169, 110, 0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button.secondary {
+            background: rgba(201, 169, 110, 0.1);
+            color: #C9A96E;
+            border: 1px solid #C9A96E;
+        }
+
+        .incident-log {
+            background: rgba(20, 20, 20, 0.8);
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 40px;
+        }
+
+        .log-title {
+            color: #C9A96E;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 15px;
+        }
+
+        .log-entry {
+            background: rgba(0, 0, 0, 0.5);
+            border-left: 3px solid #666;
+            padding: 10px;
+            margin-bottom: 8px;
+            border-radius: 3px;
+            font-size: 10px;
+            line-height: 1.6;
+            font-family: 'Courier New', monospace;
+        }
+
+        .log-entry.active {
+            border-left-color: #C9A96E;
+            background: rgba(201, 169, 110, 0.05);
+            color: #C9A96E;
+        }
+
+        .log-entry.success {
+            border-left-color: #4CAF50;
+            color: #4CAF50;
+        }
+
+        .log-entry.error {
+            border-left-color: #F44336;
+            color: #F44336;
+        }
+
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 40px;
+        }
+
+        .metric-box {
+            background: rgba(20, 20, 20, 0.8);
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .metric-value {
+            color: #C9A96E;
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .metric-label {
+            color: #888;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+            animation: none;
+        }
+
+        .status-indicator.running {
+            background: #4CAF50;
+            animation: blink 1s infinite;
+        }
+
+        .status-indicator.pending {
+            background: #FFC107;
+            animation: blink 2s infinite;
+        }
+
+        .status-indicator.error {
+            background: #F44336;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .audit-trail {
+            background: rgba(20, 20, 20, 0.8);
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 20px;
+        }
+
+        .audit-title {
+            color: #C9A96E;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 15px;
+        }
+
+        .audit-entry {
+            background: rgba(0, 0, 0, 0.5);
+            border-left: 2px solid #C9A96E;
+            padding: 10px;
+            margin-bottom: 8px;
+            border-radius: 3px;
+            font-size: 9px;
+            font-family: 'Courier New', monospace;
+            color: #888;
+        }
+
+        .audit-entry.highlight {
+            color: #C9A96E;
+            background: rgba(201, 169, 110, 0.05);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔄 Self-Healing Orchestration Pipeline</h1>
+            <p class="subtitle">Live Demonstration — Incident Diagnosis with Autonomous Repair</p>
+            <p style="color: #C9A96E; font-size: 11px; margin-top: 12px; text-transform: uppercase; letter-spacing: 1px;">By Ramon Cortez, AI Architect</p>
+        </header>
+
+        <div class="control-panel">
+            <div class="control-title">🎮 Control Panel</div>
+            <div class="button-group">
+                <button onclick="startPipeline()">▶️ Start Incident Orchestration</button>
+                <button onclick="simulateHealing()" class="secondary">🔧 Trigger Self-Healing</button>
+                <button onclick="resetDemo()" class="secondary">↻ Reset</button>
+            </div>
+            <div style="color: #888; font-size: 10px;">
+                Status: <span class="status-indicator running"></span> <span id="statusText">Ready</span>
+            </div>
+        </div>
+
+        <div style="margin-bottom: 20px; padding: 15px; background: rgba(0, 0, 0, 0.5); border-left: 3px solid #C9A96E; border-radius: 4px;">
+            <p style="color: #C9A96E; font-size: 10px; margin-bottom: 8px; text-transform: uppercase;">💡 How This Works:</p>
+            <p style="color: #888; font-size: 10px; line-height: 1.6;">
+                Raw incident log arrives → System diagnoses severity & root cause → Attempts to create Jira ticket → 
+                If API fails (schema mismatch, required fields change, etc.) → Self-healing engine triggers → 
+                Claude analyzes error + patches payload → Re-executes automatically → Complete audit trail logged
+            </p>
+        </div>
+
+        <!-- PIPELINE VISUALIZATION -->
+        <div class="pipeline-container">
+            <div class="stage" id="stage1">
+                <div class="stage-icon">📥</div>
+                <div class="stage-name">Ingest</div>
+                <div class="stage-status" id="status1">Ready</div>
+            </div>
+            <div class="arrow" id="arrow1">→</div>
+
+            <div class="stage" id="stage2">
+                <div class="stage-icon">🔍</div>
+                <div class="stage-name">Diagnose</div>
+                <div class="stage-status" id="status2">Ready</div>
+            </div>
+            <div class="arrow" id="arrow2">→</div>
+
+            <div class="stage" id="stage3">
+                <div class="stage-icon">🎫</div>
+                <div class="stage-name">Ticket (Primary)</div>
+                <div class="stage-status" id="status3">Ready</div>
+            </div>
+            <div class="arrow" id="arrow3">→</div>
+
+            <div class="stage" id="stage4">
+                <div class="stage-icon">⚠️</div>
+                <div class="stage-name">Anomaly Detect</div>
+                <div class="stage-status" id="status4">Ready</div>
+            </div>
+            <div class="arrow" id="arrow4">→</div>
+
+            <div class="stage" id="stage5">
+                <div class="stage-icon">🔧</div>
+                <div class="stage-name">RCA + Heal</div>
+                <div class="stage-status" id="status5">Ready</div>
+            </div>
+            <div class="arrow" id="arrow5">→</div>
+
+            <div class="stage" id="stage6">
+                <div class="stage-icon">✅</div>
+                <div class="stage-name">Re-Execute</div>
+                <div class="stage-status" id="status6">Ready</div>
+            </div>
+        </div>
+
+        <!-- METRICS -->
+        <div class="metrics">
+            <div class="metric-box">
+                <div class="metric-value" id="incidentCount">0</div>
+                <div class="metric-label">Incidents Processed</div>
+            </div>
+            <div class="metric-box">
+                <div class="metric-value" id="healCount">0</div>
+                <div class="metric-label">Self-Heals Triggered</div>
+            </div>
+            <div class="metric-box">
+                <div class="metric-value" id="successCount">0</div>
+                <div class="metric-label">Successful Heals</div>
+            </div>
+            <div class="metric-box">
+                <div class="metric-value" id="avgTime">0ms</div>
+                <div class="metric-label">Avg Heal Time</div>
+            </div>
+        </div>
+
+        <!-- INCIDENT LOG -->
+        <div class="incident-log">
+            <div class="log-title">📊 Real-Time Incident Log</div>
+            <div id="incidentLogContainer" style="max-height: 250px; overflow-y: auto;">
+                <div class="log-entry">Waiting for incident...</div>
+            </div>
+        </div>
+
+        <!-- AUDIT TRAIL -->
+        <div class="audit-trail">
+            <div class="audit-title">🔐 Immutable Audit Trail (Complete Execution History)</div>
+            <div id="auditTrailContainer" style="max-height: 300px; overflow-y: auto;">
+                <div class="audit-entry">No incidents processed yet</div>
+            </div>
+        </div>
+
+        <div style="text-align: center; margin-top: 40px; padding: 20px; background: rgba(201, 169, 110, 0.1); border-radius: 8px; border: 1px solid #C9A96E;">
+            <p style="color: #C9A96E; font-size: 11px; font-style: italic; line-height: 1.8;">
+                "Building structured, scalable systems today to power the autonomous transformations of tomorrow."
+            </p>
+            <p style="color: #888; font-size: 10px; margin-top: 8px;">— Ramon Cortez, AI Architect</p>
+        </div>
+    </div>
+
+    <script>
+        let currentIncident = null;
+        let healCount = 0;
+        let successCount = 0;
+        let incidentCount = 0;
+        let totalHealTime = 0;
+        const auditTrail = [];
+        const incidentLog = [];
+
+        function logToAudit(stage, status, data) {
+            const timestamp = new Date().toLocaleTimeString();
+            const entry = `[${timestamp}] ${stage} | ${status} | ${JSON.stringify(data)}`;
+            auditTrail.push(entry);
+            updateAuditTrail();
+        }
+
+        function logIncident(message) {
+            const timestamp = new Date().toLocaleTimeString();
+            incidentLog.push({
+                time: timestamp,
+                message: message,
+                type: 'info'
+            });
+            updateIncidentLog();
+        }
+
+        function updateIncidentLog() {
+            const container = document.getElementById('incidentLogContainer');
+            if (!container) return;
+            container.innerHTML = incidentLog.map(log => 
+                `<div class="log-entry ${log.type === 'error' ? 'error' : log.type === 'success' ? 'success' : ''}">[${log.time}] ${log.message}</div>`
+            ).join('');
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function updateAuditTrail() {
+            const container = document.getElementById('auditTrailContainer');
+            if (!container) return;
+            container.innerHTML = auditTrail.map((entry, idx) => 
+                `<div class="audit-entry ${idx === auditTrail.length - 1 ? 'highlight' : ''}">${entry}</div>`
+            ).join('');
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function setStageStatus(stage, status, type = 'normal') {
+            const stageEl = document.getElementById(`stage${stage}`);
+            const statusEl = document.getElementById(`status${stage}`);
+            
+            if (!stageEl || !statusEl) {
+                console.error(`Stage ${stage} elements not found`);
+                return;
+            }
+            
+            stageEl.classList.remove('active', 'complete', 'failed');
+            statusEl.classList.remove('active');
+            
+            if (type === 'active') {
+                stageEl.classList.add('active');
+                statusEl.classList.add('active');
+            } else if (type === 'complete') {
+                stageEl.classList.add('complete');
+            } else if (type === 'failed') {
+                stageEl.classList.add('failed');
+            }
+            
+            statusEl.innerText = status;
+        }
+
+        function setArrowActive(arrow, active) {
+            const arrowEl = document.getElementById(`arrow${arrow}`);
+            if (!arrowEl) {
+                console.error(`Arrow ${arrow} element not found`);
+                return;
+            }
+            if (active) {
+                arrowEl.classList.add('active');
+            } else {
+                arrowEl.classList.remove('active');
+            }
+        }
+
+        async function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        async function startPipeline() {
+            incidentCount++;
+            const countEl = document.getElementById('incidentCount');
+            const statusEl = document.getElementById('statusText');
+            if (countEl) countEl.innerText = incidentCount;
+            if (statusEl) statusEl.innerText = 'Processing Incident...';
+            
+            // Reset all stages
+            for (let i = 1; i <= 6; i++) {
+                setStageStatus(i, 'Pending', 'normal');
+                setArrowActive(i, false);
+            }
+            
+            auditTrail.length = 0;
+            incidentLog.length = 0;
+
+            // Stage 1: Ingest
+            logToAudit('INGEST', 'START', {payload: 'Raw incident log received'});
+            setStageStatus(1, 'Ingesting...', 'active');
+            logIncident('📥 Raw incident log received from monitoring system');
+            await sleep(800);
+            setStageStatus(1, 'Complete ✓', 'complete');
+            setArrowActive(1, true);
+
+            // Stage 2: Diagnose
+            await sleep(500);
+            logToAudit('DIAGNOSE', 'START', {incident: 'payment-processor'});
+            setStageStatus(2, 'Analyzing...', 'active');
+            setArrowActive(1, false);
+            logIncident('🔍 Analyzing severity & root cause');
+            logIncident('  → Severity: P2 (High)');
+            logIncident('  → Root Cause: Database connection refused at 10.0.1.45:5432');
+            await sleep(800);
+            setStageStatus(2, 'Complete ✓', 'complete');
+            setArrowActive(2, true);
+
+            // Stage 3: Ticket (Primary Execution)
+            await sleep(500);
+            logToAudit('TICKET_PRIMARY', 'ATTEMPT', {target: 'Jira API'});
+            setStageStatus(3, 'Sending...', 'active');
+            setArrowActive(2, false);
+            logIncident('🎫 Creating Jira ticket (primary execution)');
+            logIncident('  → POST /rest/api/3/issues');
+            logIncident('  → Payload version: 1.0');
+            await sleep(800);
+
+            // Simulate API error
+            logIncident('❌ Jira API error: 422 Unprocessable Entity');
+            logIncident('  → Field "customfield_10000" no longer exists');
+            logIncident('  → Schema version changed to 2.0');
+            
+            setStageStatus(3, 'Failed ✗', 'failed');
+            setArrowActive(3, true);
+
+            // Stage 4: Anomaly Detection
+            await sleep(500);
+            logToAudit('ANOMALY_DETECTED', 'CAUGHT', {error_code: '422', reason: 'Schema mismatch'});
+            setStageStatus(4, 'Detected!', 'active');
+            setArrowActive(3, false);
+            logIncident('⚠️ ANOMALY DETECTED: Schema version mismatch');
+            logIncident('  → Error: customfield_10000 is deprecated');
+            logIncident('  → Triggering autonomous self-healing...');
+            await sleep(800);
+            setStageStatus(4, 'Complete ✓', 'complete');
+            setArrowActive(4, true);
+
+            // Stage 5: RCA + Healing
+            await sleep(500);
+            healCount++;
+            const healEl = document.getElementById('healCount');
+            if (healEl) healEl.innerText = healCount;
+            
+            logToAudit('RCA_HEALING', 'START', {engine: 'Claude', model: 'claude-3-5-sonnet'});
+            setStageStatus(5, 'Healing...', 'active');
+            setArrowActive(4, false);
+            
+            logIncident('🔧 SELF-HEALING ENGINE activated');
+            logIncident('  → Claude analyzing error trace...');
+            logIncident('  → Root Cause: Jira API schema evolved');
+            logIncident('  → Fix: Remove deprecated field + add new fields');
+            logIncident('  → Patched Payload:');
+            logIncident('    - Removed: customfield_10000');
+            logIncident('    - Added: customfield_50000 (new schema)');
+            logIncident('  → Confidence Score: 0.94 (94%)');
+            
+            await sleep(1500);
+            
+            logToAudit('RCA_HEALING', 'COMPLETE', {confidence: 0.94, changes_made: 2});
+            setStageStatus(5, 'Complete ✓', 'complete');
+            setArrowActive(5, true);
+
+            // Stage 6: Re-Execute
+            await sleep(500);
+            setStageStatus(6, 'Sending...', 'active');
+            setArrowActive(5, false);
+            
+            logIncident('🔄 RE-EXECUTING with healed payload');
+            logIncident('  → POST /rest/api/3/issues (retry)');
+            logIncident('  → Payload version: 2.0');
+            
+            await sleep(800);
+            
+            successCount++;
+            const healTime = Math.floor(Math.random() * 1000) + 2000;
+            totalHealTime += healTime;
+            const successEl = document.getElementById('successCount');
+            const avgEl = document.getElementById('avgTime');
+            if (successEl) successEl.innerText = successCount;
+            if (avgEl) avgEl.innerText = Math.floor(totalHealTime / successCount) + 'ms';
+            
+            logIncident('✅ SUCCESS! Jira ticket created: INCIDENT-4521');
+            logIncident('  → Issue Key: OPS-12847');
+            logIncident('  → Status: Open');
+            logIncident('  → Severity: High (P2)');
+            logIncident('  → Self-healing completed in ' + healTime + 'ms');
+            
+            logToAudit('RE_EXECUTE', 'SUCCESS', {ticket_id: 'OPS-12847', status_code: 201});
+            logToAudit('COMPLETE', 'SUCCESS', {healed: true, time_to_heal: healTime + 'ms'});
+            
+            setStageStatus(6, 'Success ✓', 'complete');
+            setArrowActive(5, false);
+            
+            document.getElementById('statusText').innerText = 'Incident Resolved ✓';
+        }
+
+        function simulateHealing() {
+            if (incidentCount === 0) {
+                alert('Start an incident first!');
+                return;
+            }
+            
+            healCount++;
+            successCount++;
+            const healTime = Math.floor(Math.random() * 800) + 1500;
+            totalHealTime += healTime;
+            
+            const healEl = document.getElementById('healCount');
+            const successEl = document.getElementById('successCount');
+            const avgEl = document.getElementById('avgTime');
+            if (healEl) healEl.innerText = healCount;
+            if (successEl) successEl.innerText = successCount;
+            if (avgEl) avgEl.innerText = Math.floor(totalHealTime / successCount) + 'ms';
+            
+            logIncident(`🔧 Manual self-heal triggered | Time: ${healTime}ms | Result: Success ✓`);
+            logToAudit('MANUAL_HEAL', 'TRIGGERED', {time: healTime});
+        }
+
+        function resetDemo() {
+            // Reset all stages
+            for (let i = 1; i <= 6; i++) {
+                setStageStatus(i, 'Ready', 'normal');
+                setArrowActive(i, false);
+            }
+            
+            auditTrail.length = 0;
+            incidentLog.length = 0;
+            
+            const logContainer = document.getElementById('incidentLogContainer');
+            const auditContainer = document.getElementById('auditTrailContainer');
+            const statusEl = document.getElementById('statusText');
+            if (logContainer) logContainer.innerHTML = '<div class="log-entry">Waiting for incident...</div>';
+            if (auditContainer) auditContainer.innerHTML = '<div class="audit-entry">No incidents processed yet</div>';
+            if (statusEl) statusEl.innerText = 'Ready';
+        }
+
+        // Ensure DOM is ready before initialization
+        function initializeDemo() {
+            // Verify all required elements exist
+            const requiredElements = [
+                'incidentLogContainer', 'auditTrailContainer', 'incidentCount',
+                'healCount', 'successCount', 'avgTime', 'statusText'
+            ];
+            
+            for (let el of requiredElements) {
+                if (!document.getElementById(el)) {
+                    console.error(`Required element ${el} not found`);
+                    return;
+                }
+            }
+            
+            logToAudit('SYSTEM', 'INITIALIZED', {version: '2.0', status: 'Ready'});
+        }
+
+        // Wait for DOM to be fully ready
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initializeDemo);
+        } else {
+            initializeDemo();
+        }
+        
+        window.addEventListener('load', () => {
+            console.log('Demo loaded successfully');
+        });
+    </script>
+</body>
+</html>
