@@ -315,13 +315,20 @@
             color: #C9A96E;
             background: rgba(201, 169, 110, 0.05);
         }
+
+        @media (max-width: 640px) {
+            .pipeline-container { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .stage { min-width: 0; overflow-wrap: anywhere; }
+        }
     </style>
 </head>
 <body>
     <div class="container">
         <header>
             <h1>🔄 Self-Healing Orchestration Pipeline</h1>
-            <p class="subtitle">Live Demonstration — Incident Diagnosis with Autonomous Repair</p>
+            <p class="subtitle">Simulated Demonstration — Incident Diagnosis and Scripted Repair</p>
+            <p style="color: #ffb300; font-size: 11px; margin-top: 8px;">SIMULATION: every step, error, ticket and timing on this page is scripted. No Jira API is called and no AI model is used.</p>
             <p style="color: #C9A96E; font-size: 11px; margin-top: 12px; text-transform: uppercase; letter-spacing: 1px;">By Ramon Cortez, AI Architect</p>
         </header>
 
@@ -412,7 +419,7 @@
 
         <!-- INCIDENT LOG -->
         <div class="incident-log">
-            <div class="log-title">📊 Real-Time Incident Log</div>
+            <div class="log-title">📊 Incident Log (simulated)</div>
             <div id="incidentLogContainer" style="max-height: 250px; overflow-y: auto;">
                 <div class="log-entry">Waiting for incident...</div>
             </div>
@@ -591,18 +598,18 @@
             const healEl = document.getElementById('healCount');
             if (healEl) healEl.innerText = healCount;
             
-            logToAudit('RCA_HEALING', 'START', {engine: 'Claude', model: 'claude-3-5-sonnet'});
+            logToAudit('RCA_HEALING', 'START', {engine: 'scripted step (no model called)'});
             setStageStatus(5, 'Healing...', 'active');
             setArrowActive(4, false);
             
             logIncident('🔧 SELF-HEALING ENGINE activated');
-            logIncident('  → Claude analyzing error trace...');
+            logIncident('  → Scripted analysis step (no model is called)...');
             logIncident('  → Root Cause: Jira API schema evolved');
             logIncident('  → Fix: Remove deprecated field + add new fields');
             logIncident('  → Patched Payload:');
             logIncident('    - Removed: customfield_10000');
             logIncident('    - Added: customfield_50000 (new schema)');
-            logIncident('  → Confidence Score: 0.94 (94%)');
+            logIncident('  → Confidence Score: 0.94 (fixed value in this demo)');
             
             await sleep(1500);
             
@@ -629,11 +636,11 @@
             if (successEl) successEl.innerText = successCount;
             if (avgEl) avgEl.innerText = Math.floor(totalHealTime / successCount) + 'ms';
             
-            logIncident('✅ SUCCESS! Jira ticket created: INCIDENT-4521');
+            logIncident('✅ SUCCESS! Simulated Jira ticket created');
             logIncident('  → Issue Key: OPS-12847');
             logIncident('  → Status: Open');
             logIncident('  → Severity: High (P2)');
-            logIncident('  → Self-healing completed in ' + healTime + 'ms');
+            logIncident('  → Simulated heal time: ' + healTime + 'ms (random number)');
             
             logToAudit('RE_EXECUTE', 'SUCCESS', {ticket_id: 'OPS-12847', status_code: 201});
             logToAudit('COMPLETE', 'SUCCESS', {healed: true, time_to_heal: healTime + 'ms'});
@@ -646,7 +653,8 @@
 
         function simulateHealing() {
             if (incidentCount === 0) {
-                alert('Start an incident first!');
+                const st = document.getElementById('statusText');
+                if (st) st.innerText = 'Start an incident first';
                 return;
             }
             
@@ -662,7 +670,7 @@
             if (successEl) successEl.innerText = successCount;
             if (avgEl) avgEl.innerText = Math.floor(totalHealTime / successCount) + 'ms';
             
-            logIncident(`🔧 Manual self-heal triggered | Time: ${healTime}ms | Result: Success ✓`);
+            logIncident(`🔧 Manual self-heal triggered | Simulated time: ${healTime}ms (random number) | Result: Success ✓`);
             logToAudit('MANUAL_HEAL', 'TRIGGERED', {time: healTime});
         }
 
